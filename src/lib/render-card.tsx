@@ -215,7 +215,8 @@ export async function renderCardImage(
               alignItems: "center",
               // Full-bleed designs include their own border, so the text needs
               // the same total inset the framed layout gets (70px frame + 60/70).
-              padding: fullBleed ? "130px 140px" : "60px 70px",
+              // Bottom is reduced so the date line sits lower on the card.
+              padding: fullBleed ? "130px 140px" : "60px 70px 24px",
             }}
           >
             <div style={{ display: "flex", fontFamily: scriptFamily, fontWeight: 700, fontSize: "190px", color: theme.script, lineHeight: 1, marginTop: "6px" }}>
