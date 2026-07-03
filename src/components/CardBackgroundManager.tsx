@@ -36,9 +36,11 @@ export default function CardBackgroundManager({
       <div>
         <h2 className="text-lg font-bold">Your own backgrounds</h2>
         <p className="text-sm text-muted max-w-2xl">
-          Upload a photo or artwork to use behind the cards. It becomes an extra
-          Style choice above for the month you pick — a light overlay keeps the
-          names easy to read.
+          Upload a full card design (border and all) and it becomes an extra
+          Style choice above for the month you pick. The image is used exactly
+          as-is, filling the whole card, with the names written on top — so use
+          a light or faded picture. Landscape shaped like the card (about
+          940×788) works best.
         </p>
       </div>
 

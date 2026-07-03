@@ -75,6 +75,9 @@ export async function renderCardImage(
   if (style === "dreamy") bgImage = monthImageDataUri(theme.key, 2);
   const useImage = !!bgImage;
   const isFun = style === "fun" && !useImage;
+  // Admin uploads are complete card designs (border, panel, fading included):
+  // fill the whole canvas with them — no extra frame, no readability scrim.
+  const fullBleed = !!(custom && bgImage);
 
   // Two columns like she lays them out: left column gets the larger half.
   // One column up to 5 names; two columns above that to keep them big.
@@ -147,7 +150,7 @@ export async function renderCardImage(
           width: `${W}px`,
           height: `${H}px`,
           display: "flex",
-          padding: "70px",
+          padding: fullBleed ? "0px" : "70px",
           background: theme.border,
         }}
       >
@@ -167,8 +170,8 @@ export async function renderCardImage(
               : { background: panelBackground }),
           }}
         >
-          {/* Readability scrim over photos */}
-          {useImage && (
+          {/* Readability scrim over photos (not over full-card custom designs) */}
+          {useImage && !fullBleed && (
             <div
               style={{
                 position: "absolute",
@@ -210,7 +213,9 @@ export async function renderCardImage(
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
-              padding: "60px 70px",
+              // Full-bleed designs include their own border, so the text needs
+              // the same total inset the framed layout gets (70px frame + 60/70).
+              padding: fullBleed ? "130px 140px" : "60px 70px",
             }}
           >
             <div style={{ display: "flex", fontFamily: scriptFamily, fontWeight: 700, fontSize: "190px", color: theme.script, lineHeight: 1, marginTop: "6px" }}>
