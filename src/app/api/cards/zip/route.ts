@@ -1,5 +1,5 @@
 import JSZip from "jszip";
-import { renderCardImage, CARD_DATE_RE, CARD_STYLES, type CardStyle } from "@/lib/render-card";
+import { renderCardImage, CARD_DATE_RE, parseCardStyle } from "@/lib/render-card";
 import { ensureSelectionsForRange } from "@/lib/rotation";
 import { addDays } from "@/lib/dates";
 import { getDbUser } from "@/lib/auth";
@@ -18,11 +18,7 @@ export async function GET(req: Request) {
     Math.max(1, parseInt(url.searchParams.get("days") || "7", 10) || 7)
   );
   const theme = url.searchParams.get("theme");
-  const styleParam = url.searchParams.get("style");
-  const style: CardStyle =
-    styleParam && (CARD_STYLES as string[]).includes(styleParam)
-      ? (styleParam as CardStyle)
-      : "soft";
+  const style = parseCardStyle(url.searchParams.get("style"));
   if (!CARD_DATE_RE.test(start)) {
     return new Response("Bad start date", { status: 400 });
   }

@@ -173,9 +173,24 @@ export const settings = pgTable("settings", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** Admin-uploaded card background images, offered as extra styles per month. */
+export const cardBackgrounds = pgTable(
+  "card_backgrounds",
+  {
+    id: serial("id").primaryKey(),
+    monthKey: text("month_key").notNull(), // "january" … "december"
+    label: text("label"),
+    url: text("url").notNull(), // Blob URL (data URI in preview mode)
+    createdBy: text("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ monthIdx: index("card_backgrounds_month_idx").on(t.monthKey) })
+);
+
 export type Kid = typeof kids.$inferSelect;
 export type AppUser = typeof appUsers.$inferSelect;
 export type Comment = typeof comments.$inferSelect;
 export type Parent = typeof parents.$inferSelect;
 export type Question = typeof questions.$inferSelect;
 export type QuestionOption = typeof questionOptions.$inferSelect;
+export type CardBackground = typeof cardBackgrounds.$inferSelect;

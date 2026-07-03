@@ -1,11 +1,7 @@
-import { renderCardImage, CARD_DATE_RE, CARD_STYLES, type CardStyle } from "@/lib/render-card";
+import { renderCardImage, CARD_DATE_RE, parseCardStyle } from "@/lib/render-card";
 import { getDbUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
-
-function parseStyle(v: string | null): CardStyle {
-  return v && (CARD_STYLES as string[]).includes(v) ? (v as CardStyle) : "soft";
-}
 
 export async function GET(
   req: Request,
@@ -20,7 +16,7 @@ export async function GET(
   }
   const url = new URL(req.url);
   const theme = url.searchParams.get("theme");
-  const style = parseStyle(url.searchParams.get("style"));
+  const style = parseCardStyle(url.searchParams.get("style"));
   const img = await renderCardImage(date, theme, style);
   return new Response(img.body, {
     status: 200,

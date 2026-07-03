@@ -14,7 +14,13 @@ const STYLES = [
   { value: "fun", label: "Fun — bright & playful" },
 ];
 
-export default function CardDownloader({ today }: { today: string }) {
+export default function CardDownloader({
+  today,
+  customStyles = [],
+}: {
+  today: string;
+  customStyles?: { value: string; label: string }[];
+}) {
   const [date, setDate] = useState(today);
   const [theme, setTheme] = useState(""); // "" = auto by month
   const [style, setStyle] = useState("soft");
@@ -71,6 +77,9 @@ export default function CardDownloader({ today }: { today: string }) {
                 className="rounded-lg border border-border bg-surface px-3 py-2 text-sm w-fit"
               >
                 {STYLES.map((s) => (
+                  <option key={s.value} value={s.value}>{s.label}</option>
+                ))}
+                {customStyles.map((s) => (
                   <option key={s.value} value={s.value}>{s.label}</option>
                 ))}
               </select>
@@ -133,7 +142,8 @@ export default function CardDownloader({ today }: { today: string }) {
           <p className="text-xs text-muted">
             <strong>Soft</strong> &amp; <strong>Dreamy</strong> use the month&apos;s
             painted/photo background; <strong>Classic</strong> is the clean gradient;
-            <strong> Fun</strong> is bright and playful. Leave Month look on
+            <strong> Fun</strong> is bright and playful. Your uploaded backgrounds
+            appear here too. Leave Month look on
             <strong> Auto</strong> and each card matches its month.
           </p>
         </div>

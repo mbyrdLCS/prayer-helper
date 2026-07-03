@@ -1,4 +1,7 @@
 import { ImageResponse } from "next/og";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { cardBackgrounds } from "@/db/schema";
 import { getDayPrayer } from "@/lib/rotation";
 import { prettyDate } from "@/lib/dates";
 import { loadGoogleFont } from "@/lib/card-font";
@@ -11,6 +14,33 @@ export const CARD_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export type CardStyle = "classic" | "soft" | "dreamy" | "fun";
 export const CARD_STYLES: CardStyle[] = ["soft", "dreamy", "classic", "fun"];
+
+/** Admin-uploaded backgrounds are addressed as "custom-<id>". */
+const CUSTOM_STYLE_RE = /^custom-(\d+)$/;
+
+/** Validate a ?style= query value ("soft" default). */
+export function parseCardStyle(v: string | null): string {
+  if (v && ((CARD_STYLES as string[]).includes(v) || CUSTOM_STYLE_RE.test(v))) return v;
+  return "soft";
+}
+
+/** Load an uploaded background as a data URI for next/og (null if missing). */
+async function customImageDataUri(id: number): Promise<string | null> {
+  const row = await db.query.cardBackgrounds.findFirst({
+    where: eq(cardBackgrounds.id, id),
+  });
+  if (!row) return null;
+  if (row.url.startsWith("data:")) return row.url; // preview mode
+  try {
+    const res = await fetch(row.url);
+    if (!res.ok) return null;
+    const type = res.headers.get("content-type") || "image/jpeg";
+    const buf = Buffer.from(await res.arrayBuffer());
+    return `data:${type};base64,${buf.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
 
 // Reference card is 940x788; render at 2x for crisp social posts.
 const W = 1880;
@@ -31,7 +61,7 @@ const FUN_COLORS = ["#e8866f", "#f2b441", "#5bb3a6", "#9a86d4", "#7bc47f", "#ef9
 export async function renderCardImage(
   date: string,
   themeOverride?: string | null,
-  style: CardStyle = "classic"
+  style: CardStyle | string = "classic"
 ): Promise<ImageResponse> {
   const { kids } = await getDayPrayer(date);
   const names = kids.map((k) => kidName(k).toUpperCase());
@@ -39,6 +69,8 @@ export async function renderCardImage(
 
   // Resolve background image for image styles (fall back to gradient if missing).
   let bgImage: string | null = null;
+  const custom = CUSTOM_STYLE_RE.exec(style);
+  if (custom) bgImage = await customImageDataUri(Number(custom[1]));
   if (style === "soft") bgImage = monthImageDataUri(theme.key, 1);
   if (style === "dreamy") bgImage = monthImageDataUri(theme.key, 2);
   const useImage = !!bgImage;
