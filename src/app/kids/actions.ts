@@ -77,7 +77,8 @@ export async function uploadKidPhoto(kidId: number, formData: FormData) {
     revalidatePath(`/kids/${kidId}`);
     return;
   }
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+  // Blob auth is OIDC (BLOB_STORE_ID + VERCEL_OIDC_TOKEN) or a static token.
+  if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID) {
     throw new Error("Photo storage isn't set up yet. (Admin: add Vercel Blob to enable photos.)");
   }
   const blob = await put(`kids/${kidId}-${Date.now()}.${ext}`, file, {
