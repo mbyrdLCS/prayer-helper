@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { comments, parents, prayers } from "@/db/schema";
 import { getDbUser, requireApproved } from "@/lib/auth";
 import { ensureParentProfile } from "@/lib/parents";
+import { commentAuthorName } from "@/lib/commentAuthors";
 import { imageExtension } from "@/lib/uploads";
 import { today } from "@/lib/dates";
 import { PREVIEW_MODE } from "@/lib/preview";
@@ -90,7 +91,7 @@ export async function addParentComment(parentUserId: string, formData: FormData)
   if (!body) return;
   await db.insert(comments).values({
     userId: me.id,
-    authorName: me.name,
+    authorName: await commentAuthorName(me),
     parentId: parentUserId,
     body: body.slice(0, 2000),
   });

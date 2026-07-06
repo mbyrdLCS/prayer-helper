@@ -5,6 +5,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { appUsers, comments, prayers } from "@/db/schema";
 import { requireApproved } from "@/lib/auth";
+import { commentAuthorName } from "@/lib/commentAuthors";
 import { ensureSelectionForDate } from "@/lib/rotation";
 import { today } from "@/lib/dates";
 
@@ -39,7 +40,7 @@ export async function addDayComment(formData: FormData) {
   const day = today();
   await db.insert(comments).values({
     userId: me.id,
-    authorName: me.name,
+    authorName: await commentAuthorName(me),
     day,
     body: body.slice(0, 2000),
   });

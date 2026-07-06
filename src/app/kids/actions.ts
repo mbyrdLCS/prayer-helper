@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { claims, comments, kids, prayers } from "@/db/schema";
 import { getDbUser, requireApproved } from "@/lib/auth";
 import { getParent } from "@/lib/parents";
+import { commentAuthorName } from "@/lib/commentAuthors";
 import { userHasApprovedClaim } from "@/lib/claims";
 import { imageExtension } from "@/lib/uploads";
 import { today } from "@/lib/dates";
@@ -129,7 +130,7 @@ export async function addKidComment(kidId: number, formData: FormData) {
   if (!body) return;
   await db.insert(comments).values({
     userId: me.id,
-    authorName: me.name,
+    authorName: await commentAuthorName(me),
     kidId,
     body: body.slice(0, 2000),
   });

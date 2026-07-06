@@ -7,7 +7,9 @@ import { today, prettyDate } from "@/lib/dates";
 import { requireAccess } from "@/lib/auth";
 import { APP_NAME } from "@/lib/config";
 import { kidName } from "@/lib/kids";
+import { commentAuthor, commentAuthorsByUserId } from "@/lib/commentAuthors";
 import KidAvatar from "@/components/KidAvatar";
+import ParentAvatar from "@/components/ParentAvatar";
 import PrayButton from "@/components/PrayButton";
 import CommentForm from "@/components/CommentForm";
 import EmailPreferenceToggle from "@/components/EmailPreferenceToggle";
@@ -42,6 +44,7 @@ export default async function TodayPage() {
     .where(and(eq(comments.day, day), eq(comments.hidden, false)))
     .orderBy(desc(comments.createdAt))
     .limit(100);
+  const authors = await commentAuthorsByUserId(dayComments.map((c) => c.userId));
 
   return (
     <div className="flex flex-col gap-8">
@@ -104,14 +107,18 @@ export default async function TodayPage() {
               Be the first to leave a word today.
             </li>
           )}
-          {dayComments.map((c) => (
-            <li key={c.id} className="py-3">
-              <p className="text-sm">
-                <span className="font-semibold">{c.authorName || "Member"}</span>
-              </p>
-              <p className="text-foreground/90 whitespace-pre-wrap">{c.body}</p>
-            </li>
-          ))}
+          {dayComments.map((c) => {
+            const author = commentAuthor(c, authors);
+            return (
+              <li key={c.id} className="py-3 flex gap-3">
+                <ParentAvatar name={author.name} photoUrl={author.photoUrl} size="xs" />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">{author.name}</p>
+                  <p className="text-foreground/90 whitespace-pre-wrap">{c.body}</p>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </section>
     </div>

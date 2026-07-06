@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { claims, comments, kids, prayers } from "@/db/schema";
 import { requireAccess } from "@/lib/auth";
 import { getParent, parentDisplayName } from "@/lib/parents";
+import { commentAuthor, commentAuthorsByUserId } from "@/lib/commentAuthors";
 import { approvedClaimantIds } from "@/lib/claims";
 import { kidName } from "@/lib/kids";
 import { today } from "@/lib/dates";
@@ -59,6 +60,7 @@ export default async function KidProfile({
     .where(and(eq(comments.kidId, kidId), eq(comments.hidden, false)))
     .orderBy(desc(comments.createdAt))
     .limit(100);
+  const commentAuthors = await commentAuthorsByUserId(kidComments.map((c) => c.userId));
 
   // All connected family members (Mom, Dad, Grandma…), so visitors can pray for them too.
   const approvedIds = await approvedClaimantIds(kidId);
@@ -294,12 +296,18 @@ export default async function KidProfile({
           {kidComments.length === 0 && (
             <li className="text-muted text-sm py-2">No notes yet.</li>
           )}
-          {kidComments.map((c) => (
-            <li key={c.id} className="py-3">
-              <p className="text-sm font-semibold">{c.authorName || "Member"}</p>
-              <p className="text-foreground/90 whitespace-pre-wrap">{c.body}</p>
-            </li>
-          ))}
+          {kidComments.map((c) => {
+            const author = commentAuthor(c, commentAuthors);
+            return (
+              <li key={c.id} className="py-3 flex gap-3">
+                <ParentAvatar name={author.name} photoUrl={author.photoUrl} size="xs" />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">{author.name}</p>
+                  <p className="text-foreground/90 whitespace-pre-wrap">{c.body}</p>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </section>
     </div>

@@ -2,9 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, asc, count, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { appUsers, claims, comments, kids, parents, prayers } from "@/db/schema";
+import { appUsers, claims, comments, kids, prayers } from "@/db/schema";
 import { requireAccess } from "@/lib/auth";
 import { getParent, parentDisplayName } from "@/lib/parents";
+import { commentAuthor, commentAuthorsByUserId } from "@/lib/commentAuthors";
 import { facebookSearchUrl } from "@/lib/config";
 import { today } from "@/lib/dates";
 import ParentAvatar from "@/components/ParentAvatar";
@@ -73,6 +74,7 @@ export default async function ParentProfile({
     .where(and(eq(comments.parentId, id), eq(comments.hidden, false)))
     .orderBy(desc(comments.createdAt))
     .limit(100);
+  const commentAuthors = await commentAuthorsByUserId(list.map((c) => c.userId));
 
   // For admins: the parent's real account name/email, to verify on Facebook.
   const account = me?.isAdmin
@@ -198,12 +200,18 @@ export default async function ParentProfile({
         {me && <CommentForm action={addParentComment.bind(null, id)} placeholder="Leave a word of encouragement for this parent…" />}
         <ul className="flex flex-col divide-y divide-border">
           {list.length === 0 && <li className="text-muted text-sm py-2">No notes yet.</li>}
-          {list.map((c) => (
-            <li key={c.id} className="py-3">
-              <p className="text-sm font-semibold">{c.authorName || "Member"}</p>
-              <p className="text-foreground/90 whitespace-pre-wrap">{c.body}</p>
-            </li>
-          ))}
+          {list.map((c) => {
+            const author = commentAuthor(c, commentAuthors);
+            return (
+              <li key={c.id} className="py-3 flex gap-3">
+                <ParentAvatar name={author.name} photoUrl={author.photoUrl} size="xs" />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">{author.name}</p>
+                  <p className="text-foreground/90 whitespace-pre-wrap">{c.body}</p>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </section>
     </div>
