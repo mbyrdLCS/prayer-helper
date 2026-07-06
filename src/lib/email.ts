@@ -2,6 +2,7 @@ import { and, eq, isNotNull, or } from "drizzle-orm";
 import { db } from "@/db";
 import { appUsers } from "@/db/schema";
 import { renderCardImage } from "@/lib/render-card";
+import { resolveDailyCardStyle } from "@/lib/card-style";
 import { getDayPrayer } from "@/lib/rotation";
 import { today, prettyDate } from "@/lib/dates";
 import { APP_NAME } from "@/lib/config";
@@ -103,8 +104,10 @@ export async function sendDailyCardEmails(): Promise<{ sent: number; note?: stri
   const { kids } = await getDayPrayer(day);
   const names = kids.map((k) => escapeHtml(k.firstName));
 
-  // Render the card once and reuse it for everyone.
-  const img = await renderCardImage(day, null, "soft");
+  // Render the card once and reuse it for everyone, with the same style the
+  // admin picked on /cards (falls back to this month's newest upload, then "soft").
+  const style = await resolveDailyCardStyle(day);
+  const img = await renderCardImage(day, null, style);
   const content = Buffer.from(await img.arrayBuffer()).toString("base64");
 
   const subject = `🙏 ${APP_NAME} — today we pray for ${names.slice(0, 3).join(", ")}${names.length > 3 ? "…" : ""}`;

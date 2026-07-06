@@ -1,4 +1,5 @@
 import { renderCardImage, CARD_DATE_RE, parseCardStyle } from "@/lib/render-card";
+import { resolveDailyCardStyle } from "@/lib/card-style";
 import { today } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +17,9 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const date = url.searchParams.get("date") || today();
   if (!CARD_DATE_RE.test(date)) return new Response("Bad date", { status: 400 });
-  const style = parseCardStyle(url.searchParams.get("style"));
+  // No ?style= → render what the daily email would send for this date.
+  const styleParam = url.searchParams.get("style");
+  const style = styleParam ? parseCardStyle(styleParam) : await resolveDailyCardStyle(date);
   const img = await renderCardImage(date, url.searchParams.get("theme"), style);
   return new Response(img.body, {
     status: 200,

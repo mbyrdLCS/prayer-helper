@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { setEmailCardStyle } from "@/app/cards/actions";
 
 const MONTHS = [
   "january", "february", "march", "april", "may", "june",
@@ -17,13 +18,18 @@ const STYLES = [
 export default function CardDownloader({
   today,
   customStyles = [],
+  emailStyle = "soft",
 }: {
   today: string;
   customStyles?: { value: string; label: string }[];
+  /** The style today's daily email uses (saved setting, resolved server-side). */
+  emailStyle?: string;
 }) {
   const [date, setDate] = useState(today);
   const [theme, setTheme] = useState(""); // "" = auto by month
-  const [style, setStyle] = useState("soft");
+  const [style, setStyle] = useState(emailStyle);
+  const [savedEmailStyle, setSavedEmailStyle] = useState(emailStyle);
+  const [savingEmail, startSavingEmail] = useTransition();
   const [busy, setBusy] = useState<number | null>(null); // # of days currently downloading
 
   const params = new URLSearchParams();
@@ -133,6 +139,25 @@ export default function CardDownloader({
               {busy === 30 ? "⏳ Preparing your cards…" : "⬇ A month (30, .zip)"}
             </button>
           </div>
+          {style === savedEmailStyle ? (
+            <p className="text-xs font-semibold text-accent">
+              ✓ The daily email uses this style
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() =>
+                startSavingEmail(async () => {
+                  await setEmailCardStyle(style);
+                  setSavedEmailStyle(style);
+                })
+              }
+              disabled={savingEmail}
+              className="px-4 py-2 rounded-lg border border-border text-sm font-semibold hover:bg-background disabled:opacity-60 disabled:cursor-wait w-fit"
+            >
+              {savingEmail ? "Saving…" : "📧 Use this style for the daily email"}
+            </button>
+          )}
           {busy !== null && (
             <p className="text-xs text-muted">
               Building {busy} cards can take a minute — hang tight, your download

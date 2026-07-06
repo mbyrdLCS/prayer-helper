@@ -3,6 +3,7 @@ import { desc } from "drizzle-orm";
 import { db } from "@/db";
 import { cardBackgrounds } from "@/db/schema";
 import { today } from "@/lib/dates";
+import { resolveDailyCardStyle } from "@/lib/card-style";
 import { APP_NAME } from "@/lib/config";
 import { requireAccess } from "@/lib/auth";
 import CardDownloader from "@/components/CardDownloader";
@@ -35,6 +36,9 @@ export default async function CardsPage() {
     label: `Custom — ${bg.monthKey[0].toUpperCase()}${bg.monthKey.slice(1)}${bg.label ? `: ${bg.label}` : ""}`,
   }));
 
+  // What today's daily email will actually use — the preview opens on it.
+  const emailStyle = await resolveDailyCardStyle(day);
+
   return (
     <div className="flex flex-col gap-6">
       <header>
@@ -45,7 +49,7 @@ export default async function CardsPage() {
           once — already labeled and ready to post in the group.
         </p>
       </header>
-      <CardDownloader today={day} customStyles={customStyles} />
+      <CardDownloader today={day} customStyles={customStyles} emailStyle={emailStyle} />
       <CardBackgroundManager backgrounds={backgrounds} currentMonth={currentMonth} />
     </div>
   );

@@ -6,6 +6,9 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { cardBackgrounds } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
+import { setSetting } from "@/lib/settings";
+import { parseCardStyle } from "@/lib/render-card";
+import { CARD_STYLE_KEY } from "@/lib/card-style";
 import { MONTH_THEMES } from "@/lib/card-themes";
 import { PREVIEW_MODE } from "@/lib/preview";
 
@@ -57,6 +60,13 @@ export async function uploadCardBackground(
   });
   revalidatePath("/cards");
   return null;
+}
+
+/** Save which card style the daily email should use. */
+export async function setEmailCardStyle(style: string) {
+  await requireAdmin();
+  await setSetting(CARD_STYLE_KEY, parseCardStyle(style));
+  revalidatePath("/cards");
 }
 
 export async function deleteCardBackground(id: number) {
