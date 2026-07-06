@@ -4,7 +4,7 @@ import { and, count, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { claims, comments, kids, prayers } from "@/db/schema";
 import { requireAccess } from "@/lib/auth";
-import { getParent, parentDisplayName } from "@/lib/parents";
+import { accountImageByUserId, getParent, parentDisplayName } from "@/lib/parents";
 import { commentAuthor, commentAuthorsByUserId } from "@/lib/commentAuthors";
 import { approvedClaimantIds } from "@/lib/claims";
 import { kidName } from "@/lib/kids";
@@ -70,6 +70,7 @@ export default async function KidProfile({
   const visibleFamily = familyParents.filter(
     (p) => p.openToPrayer || me?.isAdmin || isClaimer
   );
+  const familyImages = await accountImageByUserId(visibleFamily.map((p) => p.userId));
 
   // Does the viewer have their own parent profile set up (required to claim)?
   const myParent = me ? await getParent(me.id) : null;
@@ -148,7 +149,11 @@ export default async function KidProfile({
               href={`/parents/${p.userId}`}
               className="card p-4 flex items-center gap-3 hover:-translate-y-0.5 transition"
             >
-              <ParentAvatar name={parentDisplayName(p)} photoUrl={p.photoUrl} size="md" />
+              <ParentAvatar
+                name={parentDisplayName(p)}
+                photoUrl={p.photoUrl || familyImages.get(p.userId)}
+                size="md"
+              />
               <div className="flex-1">
                 <p className="font-semibold">{parentDisplayName(p)}</p>
                 <p className="text-sm text-muted">Tap to pray for them.</p>

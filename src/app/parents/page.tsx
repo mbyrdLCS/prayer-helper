@@ -3,7 +3,7 @@ import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
 import { parents } from "@/db/schema";
 import { requireAccess } from "@/lib/auth";
-import { parentDisplayName } from "@/lib/parents";
+import { accountImageByUserId, parentDisplayName } from "@/lib/parents";
 import ParentAvatar from "@/components/ParentAvatar";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +21,7 @@ export default async function ParentsPage() {
       )
     )
     .orderBy(desc(parents.createdAt));
+  const accountImages = await accountImageByUserId(list.map((p) => p.userId));
 
   return (
     <div className="flex flex-col gap-6">
@@ -70,7 +71,11 @@ export default async function ParentsPage() {
                 href={`/parents/${p.userId}`}
                 className="card p-5 flex items-start gap-3 hover:-translate-y-0.5 transition h-full"
               >
-                <ParentAvatar name={parentDisplayName(p)} photoUrl={p.photoUrl} size="md" />
+                <ParentAvatar
+                  name={parentDisplayName(p)}
+                  photoUrl={p.photoUrl || accountImages.get(p.userId)}
+                  size="md"
+                />
                 <div className="flex-1">
                   <p className="display font-semibold text-lg">{parentDisplayName(p)}</p>
                   {p.prayerRequest && (

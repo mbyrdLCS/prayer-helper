@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { clerkClient } from "@clerk/nextjs/server";
 import { put } from "@vercel/blob";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -42,7 +43,7 @@ export async function updateParentProfile(parentUserId: string, formData: FormDa
 }
 
 export async function uploadParentPhoto(parentUserId: string, formData: FormData) {
-  const { allowed } = await canManageParent(parentUserId);
+  const { me, allowed } = await canManageParent(parentUserId);
   if (!allowed) throw new Error("Not authorized");
   await ensureParentProfile(parentUserId);
   const file = formData.get("photo") as File | null;
@@ -66,6 +67,21 @@ export async function uploadParentPhoto(parentUserId: string, formData: FormData
     url = blob.url;
   }
   await db.update(parents).set({ photoUrl: url }).where(eq(parents.userId, parentUserId));
+
+  // Your parent photo is *your* photo — make it the account picture too, so
+  // the nav menu (and anywhere else the account shows) matches. Self only:
+  // an admin uploading for someone else shouldn't touch their account. Best
+  // effort — Clerk can't take every format (e.g. HEIC), and a failed sync
+  // must not fail the upload.
+  if (!PREVIEW_MODE && me?.id === parentUserId) {
+    try {
+      const client = await clerkClient();
+      await client.users.updateUserProfileImage(parentUserId, { file });
+    } catch (err) {
+      console.error("uploadParentPhoto: account picture sync failed —", err);
+    }
+  }
+
   revalidatePath(`/parents/${parentUserId}`);
 }
 

@@ -4,7 +4,7 @@ import { and, asc, count, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { appUsers, claims, comments, kids, prayers } from "@/db/schema";
 import { requireAccess } from "@/lib/auth";
-import { getParent, parentDisplayName } from "@/lib/parents";
+import { accountImageByUserId, getParent, parentDisplayName } from "@/lib/parents";
 import { commentAuthor, commentAuthorsByUserId } from "@/lib/commentAuthors";
 import { facebookSearchUrl } from "@/lib/config";
 import { today } from "@/lib/dates";
@@ -75,6 +75,7 @@ export default async function ParentProfile({
     .orderBy(desc(comments.createdAt))
     .limit(100);
   const commentAuthors = await commentAuthorsByUserId(list.map((c) => c.userId));
+  const accountImages = await accountImageByUserId([id]);
 
   // For admins: the parent's real account name/email, to verify on Facebook.
   const account = me?.isAdmin
@@ -89,7 +90,11 @@ export default async function ParentProfile({
       </Link>
 
       <header className="card p-6 flex items-center gap-4">
-        <ParentAvatar name={display} photoUrl={parent.photoUrl} size="lg" />
+        <ParentAvatar
+          name={display}
+          photoUrl={parent.photoUrl || accountImages.get(id)}
+          size="lg"
+        />
         <div className="flex-1">
           <h1 className="display text-3xl font-bold">{display}</h1>
           {theirKids.length > 0 && (
