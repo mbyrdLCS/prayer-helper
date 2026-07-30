@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { asc, eq, gt, sql } from "drizzle-orm";
+import { eq, gt, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   appUsers,
@@ -64,36 +64,19 @@ export async function denyClaim(claimId: number) {
 
 /* ---------- Kids ---------- */
 
-/**
- * Auto-number any first name that appears more than once (Jonathan 1, 2, 3…).
- * Only fills blank tags and never overwrites existing numbers, so existing
- * labels stay put and a newly-added duplicate just gets the next number.
- * Runs automatically after every add.
- */
-async function fillDuplicateTags() {
-  const all = await db
-    .select({ id: kids.id, firstName: kids.firstName, lastInitial: kids.lastInitial })
+/** One-time cleanup: clear any lastInitial values that are purely numeric (old auto-assigned numbers). */
+export async function clearNumericTags() {
+  await requireAdmin();
+  const tagged = await db
+    .select({ id: kids.id, lastInitial: kids.lastInitial })
     .from(kids)
-    .where(eq(kids.hidden, false))
-    .orderBy(asc(kids.sortOrder), asc(kids.id));
-
-  const groups = new Map<string, typeof all>();
-  for (const k of all) {
-    const key = k.firstName.trim().toLowerCase();
-    const arr = groups.get(key) ?? [];
-    arr.push(k);
-    groups.set(key, arr);
-  }
-  for (const group of groups.values()) {
-    if (group.length < 2) continue;
-    let n = 1;
-    for (const k of group) {
-      if (!k.lastInitial || !k.lastInitial.trim()) {
-        await db.update(kids).set({ lastInitial: String(n) }).where(eq(kids.id, k.id));
-      }
-      n++;
+    .where(isNotNull(kids.lastInitial));
+  for (const k of tagged) {
+    if (k.lastInitial && /^\d+$/.test(k.lastInitial.trim())) {
+      await db.update(kids).set({ lastInitial: null }).where(eq(kids.id, k.id));
     }
   }
+  revalidateAll();
 }
 
 export async function addKid(formData: FormData) {
@@ -103,7 +86,6 @@ export async function addKid(formData: FormData) {
   await db
     .insert(kids)
     .values({ firstName, sortOrder: await nextSortOrder(), createdBy: me.id });
-  await fillDuplicateTags();
   revalidateAll();
 }
 
@@ -124,7 +106,6 @@ export async function addKidsBulk(formData: FormData) {
       createdBy: me.id,
     }))
   );
-  await fillDuplicateTags();
   revalidateAll();
 }
 
