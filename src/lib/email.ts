@@ -115,10 +115,10 @@ export async function sendDailyCardEmails(): Promise<{ sent: number; note?: stri
     .map((n) => `<span style="display:inline-block;margin:2px 8px;font-size:18px;color:#3a2e2a">${n}</span>`)
     .join("");
   const html = `
-    <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#3a2e2a">
+    <div style="font-family:Arial,sans-serif;width:100%;max-width:560px;margin:0 auto;color:#3a2e2a">
       <h1 style="color:#b23a48;text-align:center;font-size:30px;margin:8px 0">${APP_NAME}</h1>
       <p style="text-align:center;color:#8a7a72;margin:0 0 14px">${prettyDate(day)} — today we pray for:</p>
-      <img src="cid:card" alt="Today's prayer card" style="width:100%;border-radius:10px;border:1px solid #ece2d8" />
+      <img src="cid:card" alt="Today's prayer card" width="560" style="width:100%;max-width:560px;border-radius:10px;border:1px solid #ece2d8" />
       <p style="text-align:center;margin:16px 0">${namesHtml}</p>
       ${SITE_URL ? `<p style="text-align:center"><a href="${SITE_URL}/today" style="background:#b23a48;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Open ${APP_NAME} to pray &amp; comment</a></p>` : ""}
       <p style="text-align:center;color:#b0a59d;font-size:12px;margin-top:18px">You're getting this because you turned on the daily card email. You can turn it off anytime on the Today page.</p>
