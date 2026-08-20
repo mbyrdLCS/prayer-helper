@@ -8,7 +8,7 @@ import { kidName } from "@/lib/kids";
 import SubmitButton from "@/components/SubmitButton";
 import WarriorInviteForm from "@/components/WarriorInviteForm";
 import CopyLinkButton from "@/components/CopyLinkButton";
-import { approveWarrior, denyWarrior, removeWarriorInvite } from "./actions";
+import { removeWarriorInvite } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -21,9 +21,7 @@ export default async function WarriorsPage() {
       <div className="max-w-lg mx-auto text-center card p-8 flex flex-col gap-3">
         <h1 className="font-semibold text-xl">Prayer warriors</h1>
         <p className="text-muted">
-          Prayer warriors are for parents with a claimed child. Once an admin
-          approves your claim, you can invite up to {WARRIOR_LIMIT} trusted
-          people to pray alongside you.
+          {`Prayer warriors are for parents with a claimed child. Once an admin approves your claim, you can invite up to ${WARRIOR_LIMIT} trusted people to pray alongside you.`}
         </p>
         <Link href="/kids" className="text-primary underline">
           Find your child on the list
@@ -45,9 +43,7 @@ export default async function WarriorsPage() {
       <header className="text-center">
         <h1 className="display font-semibold text-3xl">Prayer warriors</h1>
         <p className="text-muted mt-2">
-          Invite up to {WARRIOR_LIMIT} trusted people — a grandparent, a close
-          friend — to pray for {kidNames} and all our kids, every day. You
-          approve each person before they see anything.
+          {`Invite up to ${WARRIOR_LIMIT} trusted people — a grandparent, a close friend — to pray for ${kidNames} and all our kids, every day. Anyone who accepts your invite is in right away.`}
         </p>
       </header>
 
@@ -67,12 +63,7 @@ export default async function WarriorsPage() {
                       : "Waiting for them to accept — share the link below."}
                   </p>
                 )}
-                {invite.status === "accepted" && (
-                  <p className="text-sm text-accent font-semibold">
-                    Accepted the invite — approve them to give access.
-                  </p>
-                )}
-                {invite.status === "approved" && (
+                {(invite.status === "approved" || invite.status === "accepted") && (
                   <p className="text-sm text-muted">Praying with you every day. 💛</p>
                 )}
               </div>
@@ -80,36 +71,14 @@ export default async function WarriorsPage() {
               {invite.status === "pending" && (
                 <CopyLinkButton path={`/invite/${invite.token}`} />
               )}
-              {invite.status === "accepted" && (
-                <>
-                  <form action={approveWarrior.bind(null, invite.id)}>
-                    <SubmitButton
-                      pendingText="Approving…"
-                      className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-semibold hover:opacity-90 disabled:opacity-60"
-                    >
-                      Approve
-                    </SubmitButton>
-                  </form>
-                  <form action={denyWarrior.bind(null, invite.id)}>
-                    <SubmitButton
-                      pendingText="…"
-                      className="px-4 py-2 rounded-lg border border-border text-sm font-semibold text-muted hover:bg-background"
-                    >
-                      Deny
-                    </SubmitButton>
-                  </form>
-                </>
-              )}
-              {invite.status !== "accepted" && (
-                <form action={removeWarriorInvite.bind(null, invite.id)}>
-                  <SubmitButton
-                    pendingText="Removing…"
-                    className="px-3 py-2 rounded-lg text-sm text-muted hover:text-primary"
-                  >
-                    {invite.status === "approved" ? "Remove" : "Cancel"}
-                  </SubmitButton>
-                </form>
-              )}
+              <form action={removeWarriorInvite.bind(null, invite.id)}>
+                <SubmitButton
+                  pendingText="Removing…"
+                  className="px-3 py-2 rounded-lg text-sm text-muted hover:text-primary"
+                >
+                  {invite.status === "pending" ? "Cancel" : "Remove"}
+                </SubmitButton>
+              </form>
             </li>
           );
         })}
@@ -120,7 +89,7 @@ export default async function WarriorsPage() {
           <h2 className="font-semibold text-lg">
             Invite a prayer warrior{" "}
             <span className="text-muted font-normal">
-              ({WARRIOR_LIMIT - invites.length} of {WARRIOR_LIMIT} spots open)
+              {`(${WARRIOR_LIMIT - invites.length} of ${WARRIOR_LIMIT} spots open)`}
             </span>
           </h2>
           <WarriorInviteForm />

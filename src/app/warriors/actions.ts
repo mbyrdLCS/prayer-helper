@@ -8,7 +8,7 @@ import { appUsers, warriorInvites } from "@/db/schema";
 import { requireApproved } from "@/lib/auth";
 import { getParent } from "@/lib/parents";
 import { activeWarriorInvites, claimedKids, WARRIOR_LIMIT } from "@/lib/warriors";
-import { notifyWarriorApproved, sendWarriorInvite } from "@/lib/email";
+import { sendWarriorInvite } from "@/lib/email";
 
 export type WarriorInviteState = { error?: string } | null;
 
@@ -53,44 +53,6 @@ async function myInvite(inviteId: number, userId: string) {
       where: and(eq(warriorInvites.id, inviteId), eq(warriorInvites.inviterId, userId)),
     })) ?? null
   );
-}
-
-/** Parent confirms an accepted invite — the warrior gets full member access. */
-export async function approveWarrior(inviteId: number): Promise<void> {
-  const me = await requireApproved();
-  const invite = await myInvite(inviteId, me.id);
-  if (!invite || invite.status !== "accepted" || !invite.acceptedBy) return;
-
-  await db
-    .update(warriorInvites)
-    .set({ status: "approved", decidedAt: new Date() })
-    .where(eq(warriorInvites.id, invite.id));
-  await db
-    .update(appUsers)
-    .set({ approved: true })
-    .where(eq(appUsers.id, invite.acceptedBy));
-
-  const warrior = await db.query.appUsers.findFirst({
-    where: eq(appUsers.id, invite.acceptedBy),
-  });
-  if (warrior?.email) {
-    await notifyWarriorApproved({ to: warrior.email, inviterName: await inviterName(me) });
-  }
-  // Their nav (in the root layout) unlocks with access — purge the layout cache.
-  revalidatePath("/", "layout");
-  revalidatePath("/warriors");
-}
-
-/** Parent turns down someone who accepted the invite. Frees the slot. */
-export async function denyWarrior(inviteId: number): Promise<void> {
-  const me = await requireApproved();
-  const invite = await myInvite(inviteId, me.id);
-  if (!invite || invite.status !== "accepted") return;
-  await db
-    .update(warriorInvites)
-    .set({ status: "denied", decidedAt: new Date() })
-    .where(eq(warriorInvites.id, invite.id));
-  revalidatePath("/warriors");
 }
 
 /**

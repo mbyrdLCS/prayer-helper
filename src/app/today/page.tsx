@@ -87,7 +87,7 @@ export default async function TodayPage() {
                 <span className="display font-semibold text-xl">{kidName(kid)}</span>
                 {badge && (
                   <span className="text-[11px] font-semibold text-primary rounded-full bg-primary/10 px-2 py-0.5">
-                    💛 {badge}
+                    {`💛 ${badge}`}
                   </span>
                 )}
                 {kid.prayerRequest && (

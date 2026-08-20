@@ -203,19 +203,19 @@ export async function sendWarriorInvite(opts: {
   }
 }
 
-/** Tells a prayer warrior their parent approved them — they can start today. Never throws. */
-export async function notifyWarriorApproved(opts: {
+/** Tells the inviting parent their prayer warrior accepted and is praying. Never throws. */
+export async function notifyWarriorJoined(opts: {
   to: string;
-  inviterName: string;
+  warriorName: string;
 }): Promise<void> {
   if (PREVIEW_MODE || !RESEND_API_KEY) return;
-  const who = escapeHtml(opts.inviterName);
-  const subject = `💛 You're in — ${who} approved you on ${APP_NAME}`;
+  const who = escapeHtml(opts.warriorName);
+  const subject = `💛 ${who} is now praying with you on ${APP_NAME}`;
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#3a2e2a">
-      <h2 style="color:#b23a48;margin:0 0 10px">You're in!</h2>
-      <p style="margin:0 0 14px"><strong>${who}</strong> approved you as a prayer warrior. Their child — and all the kids our group prays for — are waiting for you on the Today page.</p>
-      ${SITE_URL ? `<p><a href="${SITE_URL}/today" style="background:#b23a48;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Start praying</a></p>` : ""}
+      <h2 style="color:#b23a48;margin:0 0 10px">Your prayer warrior is in</h2>
+      <p style="margin:0 0 14px"><strong>${who}</strong> accepted your invitation. They now see your child — and all the kids our group lifts up — every day.</p>
+      ${SITE_URL ? `<p><a href="${SITE_URL}/warriors" style="background:#b23a48;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">See your prayer warriors</a></p>` : ""}
     </div>`;
   try {
     const res = await fetch("https://api.resend.com/emails", {
@@ -228,10 +228,10 @@ export async function notifyWarriorApproved(opts: {
     });
     if (!res.ok) {
       console.error(
-        `notifyWarriorApproved: Resend ${res.status} — ${await res.text().catch(() => "")}`
+        `notifyWarriorJoined: Resend ${res.status} — ${await res.text().catch(() => "")}`
       );
     }
   } catch (err) {
-    console.error("notifyWarriorApproved: send failed —", err);
+    console.error("notifyWarriorJoined: send failed —", err);
   }
 }
