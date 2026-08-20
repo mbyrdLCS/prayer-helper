@@ -9,6 +9,8 @@ const isPublic = createRouteMatcher([
   "/privacy",
   "/terms",
   "/help(.*)",
+  "/invite(.*)", // warrior invite landing — shows sign-up itself for new visitors
+
   "/opengraph-image(.*)",
   "/robots.txt",
   "/api/cron(.*)",

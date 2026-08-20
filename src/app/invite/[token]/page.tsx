@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { appUsers, warriorInvites } from "@/db/schema";
@@ -12,10 +11,10 @@ import { acceptWarriorInvite } from "../actions";
 export const dynamic = "force-dynamic";
 
 /**
- * Landing page for a prayer-warrior invite link. Signed-in-only (the
- * middleware sends visitors through Clerk sign-up first), but deliberately
- * NOT behind requireAccess — the whole point is that the invitee doesn't
- * have access yet. No kid names appear here until the parent approves.
+ * Landing page for a prayer-warrior invite link. Public (a brand-new invitee
+ * has no account yet) and deliberately NOT behind requireAccess — the whole
+ * point is that the invitee doesn't have access yet. No kid names appear
+ * here until the parent approves.
  */
 export default async function InvitePage({
   params,
@@ -24,7 +23,6 @@ export default async function InvitePage({
 }) {
   const { token } = await params;
   const me = await syncCurrentUser();
-  if (!me) redirect("/sign-in");
 
   const invite = await db.query.warriorInvites.findFirst({
     where: eq(warriorInvites.token, token),
@@ -38,6 +36,53 @@ export default async function InvitePage({
     (inviterParent && parentDisplayName(inviterParent)) ||
     inviterUser?.name ||
     "A parent in the group";
+
+  // Not signed in yet: walk them straight into account creation, with the
+  // invite link as the return stop. Clerk honors ?redirect_url over the
+  // configured fallback redirect, so they land back here to accept.
+  if (!me) {
+    const back = encodeURIComponent(`/invite/${token}`);
+    const live =
+      invite && ["pending", "accepted", "approved"].includes(invite.status);
+    return (
+      <div className="max-w-lg mx-auto flex flex-col items-center gap-6 text-center py-8">
+        <h1 className="script text-5xl text-primary">{APP_NAME}</h1>
+        {live ? (
+          <div className="card p-8 flex flex-col gap-4 items-center">
+            <h2 className="font-semibold text-xl">
+              {inviter} invited you to be a prayer warrior
+            </h2>
+            <p className="text-foreground/80">
+              {APP_NAME} is a small private group of parents and friends who
+              pray for their kids by name, every day. Create a free account —
+              it takes about a minute — and you&apos;ll come right back here to
+              accept the invitation.
+            </p>
+            <Link
+              href={`/sign-up?redirect_url=${back}`}
+              className="px-6 py-3 rounded-lg bg-primary text-white font-semibold hover:opacity-90"
+            >
+              Create your account
+            </Link>
+            <Link
+              href={`/sign-in?redirect_url=${back}`}
+              className="text-sm text-primary underline"
+            >
+              I already have an account — sign in
+            </Link>
+          </div>
+        ) : (
+          <div className="card p-8 flex flex-col gap-3 items-center">
+            <h2 className="font-semibold text-xl">This invite isn&apos;t available</h2>
+            <p className="text-muted">
+              The link may have already been used, or the invitation was
+              withdrawn. Ask the person who invited you to send a fresh one.
+            </p>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   const mine = invite?.acceptedBy === me.id;
   const usable =
