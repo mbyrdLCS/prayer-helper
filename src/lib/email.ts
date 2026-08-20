@@ -159,3 +159,79 @@ export async function sendDailyCardEmails(): Promise<{ sent: number; note?: stri
   console.log(`sendDailyCardEmails: sent ${sent}/${recipients.length}`);
   return { sent };
 }
+
+/**
+ * Emails a prayer-warrior invite link on behalf of a claiming parent. The
+ * email deliberately never names the child — the invitee sees details only
+ * after they accept and the parent approves them. No-ops without
+ * RESEND_API_KEY or in preview mode. Never throws.
+ */
+export async function sendWarriorInvite(opts: {
+  to: string;
+  inviterName: string;
+  token: string;
+}): Promise<void> {
+  if (PREVIEW_MODE || !RESEND_API_KEY) return;
+  const who = escapeHtml(opts.inviterName);
+  const link = SITE_URL ? `${SITE_URL}/invite/${opts.token}` : null;
+  const subject = `🙏 ${who} invited you to pray with ${APP_NAME}`;
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#3a2e2a">
+      <h2 style="color:#b23a48;margin:0 0 10px">You're invited to be a prayer warrior</h2>
+      <p style="margin:0 0 10px"><strong>${who}</strong> invited you to join ${APP_NAME}, a small private group of parents and friends who pray for their kids by name every day.</p>
+      <p style="margin:0 0 14px">Accept the invite, and once ${who} confirms it's you, you'll see their child — and all the kids the group lifts up — every day.</p>
+      ${link ? `<p><a href="${link}" style="background:#b23a48;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Accept the invitation</a></p>` : `<p>Ask ${who} for your invite link to get started.</p>`}
+      <p style="color:#b0a59d;font-size:12px;margin-top:18px">If you weren't expecting this, you can ignore this email.</p>
+    </div>`;
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ from: RESEND_FROM, to: opts.to, subject, html }),
+    });
+    if (!res.ok) {
+      console.error(
+        `sendWarriorInvite: Resend ${res.status} — ${await res.text().catch(() => "")}`
+      );
+    }
+  } catch (err) {
+    // The parent still has the copyable link — never fail the action over email.
+    console.error("sendWarriorInvite: send failed —", err);
+  }
+}
+
+/** Tells a prayer warrior their parent approved them — they can start today. Never throws. */
+export async function notifyWarriorApproved(opts: {
+  to: string;
+  inviterName: string;
+}): Promise<void> {
+  if (PREVIEW_MODE || !RESEND_API_KEY) return;
+  const who = escapeHtml(opts.inviterName);
+  const subject = `💛 You're in — ${who} approved you on ${APP_NAME}`;
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#3a2e2a">
+      <h2 style="color:#b23a48;margin:0 0 10px">You're in!</h2>
+      <p style="margin:0 0 14px"><strong>${who}</strong> approved you as a prayer warrior. Their child — and all the kids our group prays for — are waiting for you on the Today page.</p>
+      ${SITE_URL ? `<p><a href="${SITE_URL}/today" style="background:#b23a48;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Start praying</a></p>` : ""}
+    </div>`;
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ from: RESEND_FROM, to: opts.to, subject, html }),
+    });
+    if (!res.ok) {
+      console.error(
+        `notifyWarriorApproved: Resend ${res.status} — ${await res.text().catch(() => "")}`
+      );
+    }
+  } catch (err) {
+    console.error("notifyWarriorApproved: send failed —", err);
+  }
+}

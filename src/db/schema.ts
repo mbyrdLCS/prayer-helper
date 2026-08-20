@@ -13,6 +13,13 @@ import {
 
 export const claimStatus = pgEnum("claim_status", ["pending", "approved", "denied"]);
 export const redeemedStatus = pgEnum("redeemed_status", ["none", "pending", "approved"]);
+export const warriorInviteStatus = pgEnum("warrior_invite_status", [
+  "pending", // invite created, link not yet accepted
+  "accepted", // invitee signed in and accepted — waiting on the parent
+  "approved", // parent approved — the warrior has full access
+  "denied",
+  "revoked",
+]);
 
 /** Mirror of Clerk users so we can join/display and track admin role. */
 export const appUsers = pgTable("app_users", {
@@ -63,6 +70,32 @@ export const claims = pgTable("claims", {
   decidedAt: timestamp("decided_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * A claiming parent's invitation for a trusted "prayer warrior" (grandparent,
+ * close friend). An approved warrior gets full member access and sees the
+ * inviter's child pinned on their Today page. Denied/revoked invites free the slot.
+ */
+export const warriorInvites = pgTable(
+  "warrior_invites",
+  {
+    id: serial("id").primaryKey(),
+    inviterId: text("inviter_id").notNull(), // app_users.id of the claiming parent
+    inviteeName: text("invitee_name"),
+    email: text("email"), // optional — set when the parent emailed the invite
+    token: text("token").notNull(), // random link token (/invite/[token])
+    status: warriorInviteStatus("status").notNull().default("pending"),
+    acceptedBy: text("accepted_by"), // app_users.id once the invitee accepts
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    tokenUniq: uniqueIndex("warrior_invites_token_uniq").on(t.token),
+    inviterIdx: index("warrior_invites_inviter_idx").on(t.inviterId),
+    acceptedIdx: index("warrior_invites_accepted_idx").on(t.acceptedBy),
+  })
+);
 
 /** One row per day = the batch of kids featured that day. */
 export const dailySelections = pgTable("daily_selections", {
@@ -194,3 +227,4 @@ export type Parent = typeof parents.$inferSelect;
 export type Question = typeof questions.$inferSelect;
 export type QuestionOption = typeof questionOptions.$inferSelect;
 export type CardBackground = typeof cardBackgrounds.$inferSelect;
+export type WarriorInvite = typeof warriorInvites.$inferSelect;

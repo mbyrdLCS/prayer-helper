@@ -8,6 +8,7 @@ import { requireAccess } from "@/lib/auth";
 import { APP_NAME } from "@/lib/config";
 import { kidName } from "@/lib/kids";
 import { commentAuthor, commentAuthorsByUserId } from "@/lib/commentAuthors";
+import { pinnedKidsForUser } from "@/lib/warriors";
 import KidAvatar from "@/components/KidAvatar";
 import ParentAvatar from "@/components/ParentAvatar";
 import PrayButton from "@/components/PrayButton";
@@ -22,6 +23,16 @@ export default async function TodayPage() {
   const me = await requireAccess();
   const day = today();
   const { kids } = await getDayPrayer(day);
+
+  // A parent's own child (and, for prayer warriors, their inviter's child)
+  // is pinned to the top of the list every single day.
+  const pinned = await pinnedKidsForUser(me.id);
+  const pinnedIds = new Set(pinned.map((p) => p.kid.id));
+  const isParent = pinned.some((p) => p.badge === "Your child");
+  const displayKids = [
+    ...pinned,
+    ...kids.filter((k) => !pinnedIds.has(k.id)).map((kid) => ({ kid, badge: null as string | null })),
+  ];
 
   const [{ value: prayerCount }] = await db
     .select({ value: count() })
@@ -56,7 +67,7 @@ export default async function TodayPage() {
         <p className="text-foreground/70 mt-1">Today we pray for…</p>
       </header>
 
-      {kids.length === 0 ? (
+      {displayKids.length === 0 ? (
         <div className="card p-8 text-center text-muted">
           No kids on the list yet. An admin can add names from the{" "}
           <Link href="/admin" className="text-primary underline">
@@ -66,7 +77,7 @@ export default async function TodayPage() {
         </div>
       ) : (
         <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-          {kids.map((kid) => (
+          {displayKids.map(({ kid, badge }) => (
             <li key={kid.id}>
               <Link
                 href={`/kids/${kid.id}`}
@@ -74,6 +85,11 @@ export default async function TodayPage() {
               >
                 <KidAvatar kid={kid} size="lg" />
                 <span className="display font-semibold text-xl">{kidName(kid)}</span>
+                {badge && (
+                  <span className="text-[11px] font-semibold text-primary rounded-full bg-primary/10 px-2 py-0.5">
+                    💛 {badge}
+                  </span>
+                )}
                 {kid.prayerRequest && (
                   <span className="text-xs text-muted line-clamp-3">
                     {kid.prayerRequest}
@@ -88,6 +104,16 @@ export default async function TodayPage() {
             </li>
           ))}
         </ul>
+      )}
+
+      {isParent && (
+        <div className="card p-4 text-center text-sm text-foreground/80">
+          <Link href="/warriors" className="text-primary font-semibold underline">
+            Invite prayer warriors →
+          </Link>{" "}
+          Invite up to 2 trusted people to pray for your child — and all our
+          kids — every day.
+        </div>
       )}
 
       <div className="flex flex-col items-center gap-4 py-2">
