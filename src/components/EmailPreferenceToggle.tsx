@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { setEmailDailyCard } from "@/app/today/actions";
+import { setEmailDailyCard } from "@/app/(main)/today/actions";
 
 export default function EmailPreferenceToggle({ initial }: { initial: boolean }) {
   const [on, setOn] = useState(initial);

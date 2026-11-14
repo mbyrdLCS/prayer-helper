@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { setEmailCardStyle } from "@/app/cards/actions";
+import { setEmailCardStyle } from "@/app/(main)/cards/actions";
 
 const MONTHS = [
   "january", "february", "march", "april", "may", "june",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { submitJoinCode, type JoinState } from "@/app/join/actions";
+import { submitJoinCode, type JoinState } from "@/app/(main)/join/actions";
 
 export default function JoinForm() {
   const [state, action, pending] = useActionState<JoinState, FormData>(

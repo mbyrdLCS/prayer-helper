@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import { prayToday } from "@/app/today/actions";
+import { prayToday } from "@/app/(main)/today/actions";
 
 export default function PrayButton({
   hasPrayed,

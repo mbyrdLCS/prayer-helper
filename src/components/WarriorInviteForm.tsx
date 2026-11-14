@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { useActionState } from "react";
-import { createWarriorInvite, type WarriorInviteState } from "@/app/warriors/actions";
+import { createWarriorInvite, type WarriorInviteState } from "@/app/(main)/warriors/actions";
 
 export default function WarriorInviteForm() {
   const formRef = useRef<HTMLFormElement>(null);

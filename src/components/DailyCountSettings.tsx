@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { setDailyCount } from "@/app/admin/actions";
+import { setDailyCount } from "@/app/(main)/admin/actions";
 
 export default function DailyCountSettings({
   current,

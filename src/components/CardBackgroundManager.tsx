@@ -5,7 +5,7 @@ import {
   uploadCardBackground,
   deleteCardBackground,
   type BackgroundState,
-} from "@/app/cards/actions";
+} from "@/app/(main)/cards/actions";
 
 const MONTHS = [
   "january", "february", "march", "april", "may", "june",

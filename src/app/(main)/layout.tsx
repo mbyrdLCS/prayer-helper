@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Nunito_Sans, Dancing_Script, Poppins } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
-import "./globals.css";
+import "../globals.css";
 import SiteNav from "@/components/SiteNav";
 import { APP_NAME, APP_TAGLINE } from "@/lib/config";
 import { PREVIEW_MODE } from "@/lib/preview";
