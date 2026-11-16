@@ -15,6 +15,26 @@ export default function NewInternationalProposalPage() {
         </p>
       </div>
 
+      <a
+        href="https://missions-prayer-app-newint.vercel.app"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="block rounded-xl border-2 border-primary/30 bg-primary/5 p-5 hover:bg-primary/10 transition"
+      >
+        <p className="text-xs font-semibold uppercase tracking-wide text-primary mb-1">
+          Beta — try it now
+        </p>
+        <p className="font-semibold">
+          A working beta is live, branded for New International →
+        </p>
+        <p className="text-sm text-muted mt-1">
+          missions-prayer-app-newint.vercel.app — click through the daily feed,
+          the missionary directory, and settings yourself. It&apos;s running
+          against sample missionaries for now (no real accounts or data yet),
+          so poke around freely.
+        </p>
+      </a>
+
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold">Where this idea came from</h2>
         <p>
@@ -156,8 +176,9 @@ export default function NewInternationalProposalPage() {
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold">Next steps</h2>
         <ol className="list-decimal pl-5 flex flex-col gap-1">
-          <li>Build the standalone first version with all three login layers and get it in front of your team to try for a week or two.</li>
-          <li>Based on feedback, tune the feed defaults (count, order, &ldquo;pray another&rdquo;) and decide whether to add push notifications.</li>
+          <li>Try the beta above and send feedback — what feels right, what&apos;s missing.</li>
+          <li>Once it feels right, we turn on real accounts and your actual missionary list, and get it in front of your team to try for a week or two.</li>
+          <li>Based on that feedback, tune the feed defaults (count, order, &ldquo;pray another&rdquo;) and decide whether to add push notifications.</li>
         </ol>
       </section>
     </div>
